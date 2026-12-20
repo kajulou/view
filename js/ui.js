@@ -92,6 +92,28 @@ function overlay(cls, inner) {
 }
 const dismiss = el => { el.classList.remove('in'); setTimeout(() => el.remove(), 250); };
 
+/** Gedrückt halten auf sel: tick(btn, level) sofort, dann immer schneller (level 0..3 = gröbere Schritte); done(btn) beim Loslassen. */
+export function holdRepeat(root, sel, tick, done) {
+  let t = null, btn = null, x = 0, y = 0;
+  const stop = () => { if (!btn) return; clearTimeout(t); const b = btn; btn = null; done(b); };
+  root.addEventListener('pointerdown', e => {
+    const b = e.target.closest(sel); if (!b || e.button > 0) return;
+    e.preventDefault(); stop(); btn = b; x = e.clientX; y = e.clientY;
+    let n = 0;
+    const run = () => {
+      tick(b, n < 6 ? 0 : n < 12 ? 1 : n < 20 ? 2 : 3);
+      t = setTimeout(run, n++ ? Math.max(40, 300 * 0.9 ** n) : 450);
+    };
+    run();
+  });
+  root.addEventListener('pointermove', e => { if (btn && Math.hypot(e.clientX - x, e.clientY - y) > 12) stop(); });
+  root.addEventListener('pointerup', stop);
+  root.addEventListener('pointercancel', stop);
+  root.addEventListener('contextmenu', e => { if (e.target.closest(sel)) e.preventDefault(); });
+  // Tastatur (Enter/Leertaste) löst nur click aus: ein Schritt
+  root.addEventListener('click', e => { const b = e.target.closest(sel); if (b && e.detail === 0) { tick(b, 0); done(b); } });
+}
+
 export function confirmDialog({ title, text = '', okLabel = 'OK', danger = false }) {
   return new Promise(resolve => {
     const d = document.createElement('div');

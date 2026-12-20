@@ -1,4 +1,4 @@
-import { h, swipeRow, initSwipe, confirmDialog, sheet, toast } from '../ui.js';
+import { h, swipeRow, initSwipe, confirmDialog, sheet, toast, holdRepeat } from '../ui.js';
 import { all, put, del, deleteCategory } from '../db.js';
 import { formatEUR, stockValue, stepQty } from '../logic.js';
 import { openProductForm } from './produkt.js';
@@ -93,13 +93,17 @@ export async function render(el, param) {
     else return;
     await load(); paint();
   });
+  holdRepeat(root, '[data-step]', (b, lv) => {
+    const p = prods.find(p => p.id === b.dataset.id); if (!p) return;
+    p.qty = stepQty(p.qty, p.unit, +b.dataset.step, lv);
+    b.parentElement.querySelector('span').textContent = qtyText(p);
+  }, async b => {
+    const p = prods.find(p => p.id === b.dataset.id); if (!p) return;
+    await put('products', p); if (root.isConnected) paint();
+  });
   root.addEventListener('click', async e => {
-    const chip = e.target.closest('[data-chip]'), st = e.target.closest('[data-step]'), a = e.target.closest('[data-act]')?.dataset.act;
+    const chip = e.target.closest('[data-chip]'), a = e.target.closest('[data-act]')?.dataset.act;
     if (chip) { filter = chip.dataset.chip || null; paint(); }
-    if (st) {
-      const p = prods.find(p => p.id === st.dataset.id); if (!p) return;
-      p.qty = stepQty(p.qty, p.unit, +st.dataset.step); await put('products', p); paint();
-    }
     if (a === 'add') add();
     if (a === 'cats') manageCats();
   });

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Notizen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#007AFF}a:hover{color:#0062CC}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F2F7; font-family: Inter, -apple-system, system-ui, sans-serif; color: #1C1C1E; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 54px 20px 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.2">Notizen</h1>
+<a href="Archiv.dc.html" aria-label="Archiv" style="width: 44px; height: 44px; border-radius: 22px; background: #E3E3E8; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{archIcon}}"/></svg></a>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; background: #E3E3E8; border-radius: 12px; padding: 0 12px; height: 38px">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+<input placeholder="Notizen durchsuchen" aria-label="Notizen durchsuchen" style="border: 0; background: transparent; font: inherit; font-size: 16px; flex: 1; outline: none">
+</label>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px">{{g.name}}</h2>
+<div style="background: #fff; border-radius: 18px; overflow: hidden">
+<sc-for list="{{g.notes}}" as="n" hint-placeholder-count="2">
+<div style="position: relative; height: 62px; border-bottom: {{n.line}}">
+<div style="position: absolute; top: 0; bottom: 0; right: 0; display: flex">
+<button style="width: 74px; border: 0; background: #FF9500; color: #fff; font: inherit; font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{archIcon}}"/></svg>Archiv</button>
+<button style="width: 74px; border: 0; background: #FF3B30; color: #fff; font: inherit; font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{trashIcon}}"/></svg>Löschen</button>
+</div>
+<div style="position: absolute; inset: 0; background: #fff; transform: translateX({{n.shift}}); padding: 0 16px; display: flex; flex-direction: column; justify-content: center">
+<p style="margin: 0; font-size: 16px; font-weight: 600">{{n.title}}</p>
+<p style="margin: 2px 0 0; font-size: 14px; color: #6E6E73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #1C1C1E">{{n.date}}</span>  {{n.preview}}</p>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<button aria-label="Neue Notiz" style="position: absolute; right: 20px; bottom: 104px; width: 56px; height: 56px; border-radius: 28px; border: 0; background: #007AFF; box-shadow: 0 6px 18px rgba(0,122,255,0.35); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+<nav style="height: 84px; background: rgba(249,249,249,0.94); border-top: 1px solid #D1D1D6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 8px; box-sizing: border-box">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<a href="{{t.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; font-size: 11px; font-weight: 600; color: {{t.color}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.color}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = '1px solid #E5E5EA';
+    const icons = {
+      home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+      box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+      note: 'M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4',
+      money: 'M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9'
+    };
+    return {
+      archIcon: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+      trashIcon: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+      groups: [
+        { name: 'Angeheftet', notes: [
+          { title: 'Einkaufsliste Wochenende', date: 'Heute', preview: 'Eier, Butter, Parmesan, Basilikum', shift: '0', line },
+          { title: 'Wochenplan Essen', date: 'Gestern', preview: 'Mo Pasta, Di Curry, Mi Suppe', shift: '0', line: '0' }
+        ]},
+        { name: 'Dezember', notes: [
+          { title: 'Plätzchen-Rezept', date: '14.12.', preview: '250 g Mehl, 125 g Zucker, 1 Ei', shift: '0', line },
+          { title: 'Gefriertruhe aufräumen', date: '10.12.', preview: 'Alles mit Datum beschriften', shift: '-148px', line },
+          { title: 'Gewürze nachkaufen', date: '06.12.', preview: 'Kreuzkümmel, Paprika edelsüß', shift: '0', line },
+          { title: 'Weihnachtsessen', date: '02.12.', preview: 'Ente vorbestellen, Rotkohl', shift: '0', line: '0' }
+        ]}
+      ],
+      tabs: [
+        { label: 'Übersicht', icon: icons.home, color: '#8E8E93', href: 'Main.dc.html' },
+        { label: 'Vorrat', icon: icons.box, color: '#8E8E93', href: 'Vorrat.dc.html' },
+        { label: 'Notizen', icon: icons.note, color: '#007AFF', href: 'Notizen.dc.html' },
+        { label: 'Geld', icon: icons.money, color: '#8E8E93', href: 'Geld.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

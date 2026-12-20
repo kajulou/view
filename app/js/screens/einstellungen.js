@@ -1,7 +1,7 @@
 import { h, confirmDialog, toast } from '../ui.js';
 import { getMeta, setMeta } from '../db.js';
 import { dayLabel } from '../logic.js';
-import { saveBackup, importData } from '../backup.js';
+import { prepareBackup, shareBackup, importData } from '../backup.js';
 import { APP_VERSION } from '../version.js';
 import { mount, formSheet } from './shared.js';
 
@@ -30,10 +30,22 @@ export async function render(el) {
     busy = true; root.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try { await fn(); } finally { busy = false; root.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
   };
-  $('#exp').onclick = guard(async () => {
-    try { if (await saveBackup()) { toast('Sicherung erstellt'); render(el); } }
-    catch { toast('Sicherung fehlgeschlagen'); }
-  });
+  let file = null; // fertige Sicherung, wartet auf den zweiten Tap
+  const exp = $('#exp');
+  exp.onclick = async () => {
+    if (busy) return;
+    if (!file) {
+      await guard(async () => {
+        try { file = await prepareBackup(); } catch { toast('Sicherung fehlgeschlagen'); }
+      })();
+      if (file) { exp.textContent = `Sicherung teilen (${Math.max(0.1, file.size / 1048576).toFixed(1)} MB)`; }
+      return;
+    }
+    const r = await shareBackup(file); // direkt im Tap, kein await davor
+    if (r === 'shared' || r === 'downloaded') { toast('Sicherung erstellt'); render(el); }
+    else if (r === 'failed') toast('Teilen nicht möglich – bitte nochmal tippen');
+    else if (r === 'unsupported') toast('Teilen wird nicht unterstützt');
+  };
   $('#imp').onclick = () => { if (!busy) $('#file').click(); };
   $('#file').onchange = guard(async () => {
     const f = $('#file').files[0]; $('#file').value = '';

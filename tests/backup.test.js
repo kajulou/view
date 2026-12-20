@@ -38,3 +38,11 @@ test("buildExport excludes device-local meta and validates", () => {
   assert.deepEqual(o.stores.meta, [{ key: "budgetName", value: "B" }]);
   assert.equal(validateBackup(o), null);
 });
+test("validateBackup: product photo must be null or data:image", () => {
+  const b = valid(); b.stores.products.push({ id: "a", photo: "data:image/jpeg;base64,AA==" }, { id: "b" });
+  assert.equal(validateBackup(b), null);
+  const c = valid(); c.stores.products.push({ id: "a", photo: "http://evil/x" });
+  assert.ok(validateBackup(c));
+  const d = valid(); d.stores.products.push({ id: "a", photo: 5 });
+  assert.ok(validateBackup(d));
+});

@@ -7,6 +7,8 @@ import * as einkauf from './screens/einkauf.js';
 import * as archiv from './screens/archiv.js';
 import * as rechner from './screens/rechner.js';
 import * as einstellungen from './screens/einstellungen.js';
+import { persist } from './db.js';
+import { showInstallHint } from './installhint.js';
 
 // tab: Tab-Leiste anzeigen und diesen Tab markieren; ohne tab = Detailseite ohne Leiste.
 const ROUTES = {
@@ -40,3 +42,5 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+persist();
+showInstallHint();

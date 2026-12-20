@@ -14,6 +14,7 @@ export function validateBackup(o) {
     if (!Array.isArray(o.stores[s])) return `Sicherung unvollständig (${s})`;
     const k = s === "meta" ? "key" : "id";
     if (!o.stores[s].every((r) => isObj(r) && typeof r[k] === "string")) return `Sicherung enthält ungültige Einträge (${s})`;
+    if (s === "products" && !o.stores[s].every((r) => r.photo == null || /^data:image\//.test(r.photo))) return "Sicherung enthält ungültige Fotos";
   }
   return null;
 }
@@ -49,23 +50,31 @@ export async function importData(file) {
   data.meta = [...data.meta.filter((m) => !LOCAL_META.includes(m.key)), ...keep];
   const tx = (await openDB()).transaction(STORES, "readwrite");
   const finished = new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error || new Error("Abbruch")); });
-  for (const s of STORES) { const st = tx.objectStore(s); st.clear(); data[s].forEach((r) => st.put(r)); }
+  try { for (const s of STORES) { const st = tx.objectStore(s); st.clear(); data[s].forEach((r) => st.put(r)); } }
+  catch (e) { tx.abort(); finished.catch(() => {}); throw e; }
   await finished;
 }
 
-/** Teilen (Share-Sheet) oder Download; true wenn gesichert, false wenn abgebrochen. */
-export async function saveBackup() {
+/** Schritt 1: Datei bauen (async). Teilen muss danach in einem eigenen Tap passieren (iOS verlangt frische Nutzergeste). */
+export async function prepareBackup() {
   const blob = await exportData();
-  const name = `kueche-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File([blob], name, { type: "application/json" });
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  const name = `kueche-sicherung-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  return new File([blob], name, { type: "application/json" });
+}
+
+/** Schritt 2, im Klick-Handler OHNE vorheriges await aufrufen. Ergebnis: shared | aborted | failed | downloaded | unsupported */
+export function shareBackup(file) {
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Küchen-Sicherung" }); await setMeta("lastBackup", Date.now()); return true; }
-    catch (e) { if (e?.name === "AbortError") return false; }
+    return navigator.share({ files: [file], title: "Küchen-Sicherung" }).then(
+      async () => { await setMeta("lastBackup", Date.now()); return "shared"; },
+      (e) => (e?.name === "AbortError" ? "aborted" : "failed"));
   }
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  if (standalone) return Promise.resolve("unsupported"); // Download-Link ist in der Home-Bildschirm-App unzuverlässig
+  const url = URL.createObjectURL(file);
+  const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  await setMeta("lastBackup", Date.now());
-  return true;
+  return setMeta("lastBackup", Date.now()).then(() => "downloaded");
 }

@@ -10,6 +10,6 @@ export async function showInstallHint() {
     <p style="margin:0;line-height:1.5">In Safari auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen.</p>
     <p style="margin:0;line-height:1.5;font-size:15px">Die Daten in Safari und in der Home-Bildschirm-App sind getrennt. Installiere die App deshalb zuerst, bevor du Daten einträgst.</p>
     <button type="button" class="btn" style="align-self:center">Trotzdem weiter</button>`;
-  o.querySelector('button').onclick = async () => { await setMeta('installHintSeen', true); o.remove(); };
+  o.querySelector('button').onclick = () => { o.remove(); setMeta('installHintSeen', true).catch(() => {}); };
   document.body.append(o);
 }

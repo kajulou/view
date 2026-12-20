@@ -44,3 +44,29 @@ window.addEventListener('hashchange', route);
 route();
 persist();
 showInstallHint();
+
+// Service Worker + Update-Hinweis
+function showUpdateBanner(worker) {
+  const b = document.createElement('div');
+  b.className = 'update-banner'; b.setAttribute('role', 'status');
+  b.innerHTML = '<span>Neue Version verfügbar</span><button type="button" class="btn">Aktualisieren</button>';
+  b.querySelector('button').onclick = () => worker.postMessage({ type: 'skipWaiting' });
+  document.body.append(b);
+}
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    if (reg.waiting && hadController) showUpdateBanner(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(w);
+      });
+    });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded || !hadController) return; // Erstinstallation: kein Reload
+    reloaded = true; location.reload();
+  });
+}

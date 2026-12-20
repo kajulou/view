@@ -67,3 +67,11 @@ test("clearAll empties every store; persist is safe without navigator.storage", 
     assert.equal((await db.all(s)).length, 0, s);
   await db.persist();
 });
+
+test("failed open is not cached; retry works", async () => {
+  const real = indexedDB.open.bind(indexedDB);
+  indexedDB.open = () => { const r = {}; queueMicrotask(() => { r.error = new Error("boom"); r.onerror(); }); return r; };
+  try { await assert.rejects(db.openDB(), /boom/); } finally { indexedDB.open = real; }
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(await db.openDB());
+});

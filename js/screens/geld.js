@@ -24,7 +24,7 @@ export async function render(el) {
   const btn = (href, label, path) => h`<a href="${href}" aria-label="${label}" class="btn-round" style="background:#E3E3E8">${svg(raw(path))}</a>`;
   root.innerHTML = h`
     <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="title">Geld</h1>
-      <div style="display:flex;gap:10px">${btn('#archiv', 'Archiv', `<path d="${ARCH}"/>`)}${btn('#rechner', 'Taschenrechner', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>')}</div></div>
+      <div style="display:flex;gap:10px">${btn('#archiv-einkaeufe', 'Archiv', `<path d="${ARCH}"/>`)}${btn('#rechner', 'Taschenrechner', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>')}</div></div>
     <div class="card" style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center">
       <div><p class="muted" style="margin:0;font-weight:600">Warenwert in der Küche</p><p style="margin:2px 0 0;font-size:30px;font-weight:800;letter-spacing:-.8px">${formatEUR(stockValue(products))}</p></div>
       <p class="muted" style="margin:0;font-size:12px;text-align:right">automatisch<br>berechnet</p></div>

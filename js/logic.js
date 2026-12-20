@@ -25,8 +25,8 @@ export const stepFor = (u) => (u === 'g' || u === 'ml' ? 50 : u === 'kg' || u ==
 export const stepQty = (qty, unit, dir) => Math.max(0, Math.round((qty + dir * stepFor(unit)) * 1000) / 1000);
 
 export function calcExpr(s) {
-  const t = String(s).match(/[\d,]+|[+−×÷]/g) || [];
-  if (!t.length || /[+−×÷]/.test(t[t.length - 1]) || /[+−×÷]/.test(t[0])) return null;
+  if (!/^\d+(,\d+)?([+−×÷]\d+(,\d+)?)*$/.test(String(s))) return null; // Zahl (Operator Zahl)*, sonst ungültig
+  const t = String(s).match(/\d+(,\d+)?|[+−×÷]/g);
   const num = (x) => parseFloat(x.replace(',', '.'));
   const v = [num(t[0])], ops = [];
   for (let i = 1; i < t.length; i += 2) {
@@ -37,7 +37,7 @@ export function calcExpr(s) {
   }
   let r = v[0];
   ops.forEach((o, i) => { r = o === '+' ? r + v[i + 1] : r - v[i + 1]; });
-  return Number.isFinite(r) ? round2(r) : null;
+  return Number.isFinite(r) ? round2(r) + 0 : null; // +0: -0 wird 0
 }
 
 export const shortDate = (d) => de(d, { day: '2-digit', month: '2-digit' });

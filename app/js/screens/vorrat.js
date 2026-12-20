@@ -78,7 +78,7 @@ export async function render(el, param) {
 
   root.innerHTML = h`
     <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="title">Vorrat</h1>
-      <div style="display:flex;gap:10px"><a href="#archiv" aria-label="Archiv" class="btn-round" style="background:#E3E3E8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARCH}"/></svg></a>
+      <div style="display:flex;gap:10px"><a href="#archiv-produkte" aria-label="Archiv" class="btn-round" style="background:#E3E3E8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARCH}"/></svg></a>
       <button class="btn-round" aria-label="Produkt hinzufügen" data-act="add">${PLUS}</button></div></div>
     <label class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg><input type="search" placeholder="Produkt suchen" aria-label="Produkt suchen"></label>
     <div id="chips" class="chips"></div><div id="list" style="display:flex;flex-direction:column;gap:14px"></div>

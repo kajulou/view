@@ -44,7 +44,7 @@ async function list(el) {
 
   root.innerHTML = h`
     <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="title">Notizen</h1>
-      <a href="#archiv" aria-label="Archiv" class="btn-round" style="background:#E3E3E8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARCH}"/></svg></a></div>
+      <a href="#archiv-notizen" aria-label="Archiv" class="btn-round" style="background:#E3E3E8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARCH}"/></svg></a></div>
     <label class="search">${SEARCH}<input id="q" type="search" placeholder="Notizen durchsuchen" aria-label="Notizen durchsuchen"></label>
     <div id="list" style="display:flex;flex-direction:column;gap:14px"></div>
     <a href="#notiz-neu" aria-label="Neue Notiz" style="position:fixed;right:20px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 20px);width:56px;height:56px;border-radius:28px;background:var(--accent);box-shadow:0 6px 18px rgba(0,122,255,.35);display:flex;align-items:center;justify-content:center;z-index:5">${PEN}</a>`.toString();

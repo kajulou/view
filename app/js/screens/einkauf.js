@@ -1,8 +1,7 @@
 import { h, swipeRow, initSwipe, confirmDialog, toast } from '../ui.js';
 import { get, put, del, byIndex, deleteGroup } from '../db.js';
 import { parseDecimal, formatEUR, groupSum, shortDate, dayLabel } from '../logic.js';
-import { mount } from './shared.js';
-import { formSheet } from './geld.js';
+import { mount, formSheet } from './shared.js';
 
 const BACK = h`<a href="#geld" style="align-self:flex-start;min-height:44px;display:flex;align-items:center;gap:6px;font-size:17px;text-decoration:none"><svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M8.5 1.5L1.5 9l7 7.5" fill="none" stroke="#007AFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Geld</a>`;
 const IN = 'height:44px;border:0;border-radius:12px;background:var(--bg);padding:0 12px;width:100%;font-size:16px';
@@ -17,12 +16,12 @@ export async function render(el, id) {
   root.innerHTML = h`${BACK}
     <div><h1 id="nm" class="title" style="font-size:30px;cursor:pointer" role="button" tabindex="0" aria-label="Umbenennen"></h1><p class="muted" style="margin:2px 0 0;font-size:14px">erstellt ${dayLabel(new Date(group.createdAt))}</p></div>
     <div class="card" style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center"><div><p class="muted" style="margin:0;font-weight:600">Summe</p><p id="sum" style="margin:2px 0 0;font-size:30px;font-weight:800;letter-spacing:-.8px"></p></div><p id="cnt" style="margin:0;font-size:15px;font-weight:600;color:var(--muted)"></p></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <form id="addf" novalidate class="card" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px">
         <input id="what" placeholder="Was? z. B. Brot" aria-label="Sache" style="${IN}">
         <input id="amt" inputmode="decimal" placeholder="0,00 €" aria-label="Betrag" style="${IN};font-weight:600"></div>
       <p class="err" role="alert" hidden style="margin:0"></p>
-      <button type="button" id="add" class="btn" style="height:46px">Hinzufügen</button></div>
+      <button type="submit" id="add" class="btn" style="height:46px">Hinzufügen</button></form>
     <div id="list"></div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <button type="button" id="arch" class="btn" style="background:#fff;color:#C76A00;height:48px">Archivieren</button>
@@ -43,13 +42,19 @@ export async function render(el, id) {
   };
   await load();
 
-  $('#add').onclick = async () => {
+  let busy = false;
+  $('#addf').onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
     const a = parseDecimal($('#amt').value), p = $('.err');
     if (a === null) { p.textContent = 'Bitte einen gültigen Betrag eingeben.'; p.hidden = false; return; }
-    p.hidden = true;
-    await put('groupItems', { id: crypto.randomUUID(), groupId: group.id, what: $('#what').value.trim() || 'Ohne Namen', amount: a, addedAt: Date.now() });
-    $('#what').value = ''; $('#amt').value = '';
-    await load();
+    p.hidden = true; busy = true;
+    try {
+      await put('groupItems', { id: crypto.randomUUID(), groupId: group.id, what: $('#what').value.trim() || 'Ohne Namen', amount: a, addedAt: Date.now() });
+      $('#what').value = ''; $('#amt').value = '';
+      await load();
+    } catch { toast('Speichern fehlgeschlagen'); }
+    busy = false;
   };
   initSwipe(root, async (_k, iid) => {
     if (!await confirmDialog({ title: 'Eintrag löschen?', text: 'Das lässt sich nicht rückgängig machen.', okLabel: 'Löschen', danger: true })) return;

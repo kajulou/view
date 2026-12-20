@@ -86,18 +86,21 @@ async function editor(el, param) {
     clearTimeout(timer);
     return chain = chain.then(async () => {
       if (gone && !final) return;
-      const text = ta.value;
-      if (text.trim()) {
-        note = await put('notes', { ...note, id, text, pinned: !!note?.pinned, archived: false });
-        if (param === 'neu' && !gone) history.replaceState(null, '', '#notiz-' + id); // löst kein hashchange aus
-      } else if (final && note) { await del('notes', id); note = null; }
+      try { // nie ablehnen: sonst bliebe chain/pending abgelehnt und weiteres Speichern liefe nicht mehr
+        const text = ta.value;
+        if (text.trim()) {
+          note = await put('notes', { ...note, id, text, pinned: !!note?.pinned, archived: false });
+          if (param === 'neu' && !gone) history.replaceState(null, '', '#notiz-' + id); // löst kein hashchange aus
+        } else if (final && note) { await del('notes', id); note = null; }
+      } catch { toast('Notiz konnte nicht gespeichert werden.'); }
     });
   };
-  const leave = () => { if (gone) return; pending = save(true); };
+  const leave = () => { if (gone) return; pending = save(true).catch(() => {}); };
   const onHide = () => { if (document.visibilityState === 'hidden') save(); };
-  const cleanup = () => { gone = true; window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); };
+  const onPageHide = () => { save(); };
+  const cleanup = () => { gone = true; window.removeEventListener('pagehide', onPageHide); document.removeEventListener('visibilitychange', onHide); };
   window.addEventListener('hashchange', () => { leave(); cleanup(); }, { once: true });
-  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pagehide', onPageHide);
   document.addEventListener('visibilitychange', onHide);
   ta.oninput = () => { clearTimeout(timer); timer = setTimeout(save, 400); };
 

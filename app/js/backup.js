@@ -67,7 +67,7 @@ export async function prepareBackup() {
 export function shareBackup(file) {
   if (navigator.canShare?.({ files: [file] })) {
     return navigator.share({ files: [file], title: "Küchen-Sicherung" }).then(
-      async () => { await setMeta("lastBackup", Date.now()); return "shared"; },
+      async () => { try { await setMeta("lastBackup", Date.now()); } catch { /* Sicherung ist trotzdem erfolgt */ } return "shared"; },
       (e) => (e?.name === "AbortError" ? "aborted" : "failed"));
   }
   const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
@@ -76,5 +76,5 @@ export function shareBackup(file) {
   const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return setMeta("lastBackup", Date.now()).then(() => "downloaded");
+  return setMeta("lastBackup", Date.now()).catch(() => {}).then(() => "downloaded");
 }

@@ -31,13 +31,14 @@ tabbar.innerHTML = TABS.map(([k, label, d]) =>
 
 function route() {
   const [, name, param] = /^#([a-z]+)(?:-(.+))?$/.exec(location.hash) || [];
-  const r = ROUTES[name];
+  const r = Object.hasOwn(ROUTES, name) ? ROUTES[name] : null;
   if (!r) { location.replace('#start'); return; }
   tabbar.hidden = !r.tab;
   document.body.classList.toggle('has-tabs', !!r.tab);
   tabbar.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.tab === r.tab));
   screenEl.innerHTML = '';
-  r.mod.render(screenEl, param);
+  const fail = () => { screenEl.textContent = 'Fehler beim Laden. Bitte App neu öffnen.'; };
+  try { Promise.resolve(r.mod.render(screenEl, param)).catch(fail); } catch { fail(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
@@ -57,6 +58,7 @@ if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     if (reg.waiting && hadController) showUpdateBanner(reg.waiting);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w.addEventListener('statechange', () => {

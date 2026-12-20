@@ -2,15 +2,10 @@ import { h, sheet, toast, confirmDialog } from '../ui.js';
 import { all, get, put, del } from '../db.js';
 import { parseDecimal, formatEUR, formatNumber, basisLabel, unitLabel, productValue, stepQty } from '../logic.js';
 import { resizePhoto } from '../photo.js';
+import { mount, photoUrl, revokePhotos, priceLine } from './shared.js';
 
 const UNITS = ['g', 'kg', 'ml', 'l', 'stk'];
-export const qtyText = p => `${formatNumber(p.qty, 3)} ${unitLabel(p.unit)}`;
-export const priceLine = p => `${formatEUR(p.price)} ${basisLabel(p.unit).replace('pro', '/')}`;
 const numIn = n => String(n).replace('.', ','); // kein Tausenderpunkt, sonst liest parseDecimal falsch
-
-let urls = [];
-export const photoUrl = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
-export const revokePhotos = () => { urls.forEach(URL.revokeObjectURL); urls = []; };
 
 /** Formular-Sheet für Neu/Bearbeiten. Liefert das gespeicherte Produkt oder null. */
 export async function openProductForm(product, { categoryId = null } = {}) {
@@ -79,11 +74,6 @@ export async function openProductForm(product, { categoryId = null } = {}) {
     });
   });
 }
-
-export const mount = el => { // eigener Container, damit Handler nicht am geteilten #screen hängen bleiben
-  const r = document.createElement('div'); r.style.display = 'contents';
-  el.replaceChildren(r); return r;
-};
 
 export async function render(el, id) {
   revokePhotos();

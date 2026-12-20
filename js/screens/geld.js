@@ -2,7 +2,7 @@ import { h, swipeRow, initSwipe, confirmDialog, sheet, toast } from '../ui.js';
 import { all, put, del, deleteGroup, getMeta, setMeta } from '../db.js';
 import { parseDecimal, formatEUR, groupSum, shortDate, dayLabel, stockValue } from '../logic.js';
 import { calcPad } from '../calcpad.js';
-import { mount } from './shared.js';
+import { mount, formSheet } from './shared.js';
 
 const ARCH = 'M3 4h18v4H3zM5 8v12h14V8M10 12h4';
 const svg = (inner, c = '#1C1C1E') => h`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -13,24 +13,6 @@ const FIELD = 'height:44px;border:0;border-radius:12px;background:var(--bg);padd
 const BTN = 'height:50px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px;cursor:pointer';
 const TABS = ['einkauf', 'budget', 'manuell'];
 const day = (t) => dayLabel(new Date(t));
-
-/** Sheet mit Eingabefeldern; onOk(werte) liefert Fehlertext oder nichts (dann schließt es). */
-export function formSheet({ title, fields, okLabel, onOk }) {
-  const s = sheet(h`<h2 style="${H2};margin-bottom:12px">${title}</h2>
-    <div class="fields">${fields.map((f) => h`<label>${f.label}<input name="${f.name}" value="${f.value || ''}" ${f.decimal ? raw('inputmode="decimal"') : ''} placeholder="${f.placeholder || ''}"></label>`)}</div>
-    <p class="err" role="alert" hidden></p>
-    <div class="form-btns"><button type="button" class="btn plain" data-x="0">Abbrechen</button><button type="button" class="btn" data-x="1">${okLabel}</button></div>`);
-  const val = (n) => s.el.querySelector(`[name=${n}]`).value;
-  s.el.querySelector('input').focus();
-  s.el.onclick = async (e) => {
-    const x = e.target.closest('[data-x]')?.dataset.x;
-    if (x === '0') s.close();
-    if (x !== '1') return;
-    const err = await onOk(Object.fromEntries(fields.map((f) => [f.name, val(f.name)])));
-    const p = s.el.querySelector('.err');
-    if (err) { p.textContent = err; p.hidden = false; } else s.close();
-  };
-}
 
 export async function render(el) {
   const root = mount(el);
@@ -56,9 +38,11 @@ export async function render(el) {
   const head = (t, right) => h`<div style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 4px"><h2 style="${H2}">${t}</h2>${right}</div>`;
   const small = (id, label) => h`<button type="button" id="${id}" style="height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer">${label}</button>`;
 
+  let token = 0; // veraltete Tab-Renderings verwerfen
   async function einkauf() {
+    const my = ++token;
     const [groups, items] = await Promise.all([all('groups'), all('groupItems')]);
-    if (!root.isConnected) return;
+    if (!root.isConnected || my !== token) return;
     const gs = groups.filter((g) => !g.archived).sort((a, b) => b.createdAt - a.createdAt);
     box.innerHTML = head('Einkäufe', small('newg', h`${PLUS}Neue Gruppe`)) + (gs.length ? gs.map((g) => {
       const its = items.filter((i) => i.groupId === g.id);
@@ -84,8 +68,9 @@ export async function render(el) {
   }
 
   async function budget() {
+    const my = ++token;
     const [rows, nm] = await Promise.all([all('budget'), getMeta('budgetName')]);
-    if (!root.isConnected) return;
+    if (!root.isConnected || my !== token) return;
     rows.sort((a, b) => b.date - a.date);
     box.innerHTML = head(nm || 'Budget', h`<span style="display:flex;align-items:center;gap:12px"><button type="button" id="ren" style="border:0;background:none;color:var(--accent);font-size:15px;min-height:44px;cursor:pointer">Umbenennen</button><b style="font-size:15px">Summe ${formatEUR(groupSum(rows))}</b></span>`)
       + (rows.length ? h`<div class="list">${rows.map((r) => swipeRow(h`<div style="flex:1;min-width:0"><p style="margin:0;font-size:15px;font-weight:600">${r.note || 'Ohne Notiz'}</p><p class="muted" style="margin:0;font-size:12px">${day(r.date)}</p></div><b style="font-size:16px">${formatEUR(r.amount)}</b>`, { id: r.id, kind: 'budget', actions: ['delete'] }))}</div>` : empty('Noch keine Beträge.'))
@@ -105,8 +90,9 @@ export async function render(el) {
   }
 
   async function manuell() {
+    const my = ++token;
     const rows = await all('manual');
-    if (!root.isConnected) return;
+    if (!root.isConnected || my !== token) return;
     rows.sort((a, b) => b.date - a.date);
     const inp = (id, l) => h`<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)">${l}<input id="${id}" inputmode="decimal" placeholder="0,00" style="height:48px;border:0;border-radius:12px;background:var(--bg);padding:0 12px;font-size:20px;font-weight:700;color:var(--text);width:100%"></label>`;
     box.innerHTML = h`${head('Manuell')}
@@ -118,10 +104,13 @@ export async function render(el) {
       ${head('Gespeichert')}
       ${rows.length ? h`<div class="list">${rows.map((r) => swipeRow(h`<div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;font-weight:700">${formatEUR(r.a)} – ${formatEUR(r.b)}</p><p class="muted" style="margin:0;font-size:12px">${day(r.date)}</p></div>`, { id: r.id, kind: 'manual', actions: ['delete'] }))}</div>` : empty('Noch nichts gespeichert.')}`.toString();
     calcPad(box.querySelector('#pad'), { size: 'small' });
+    let busy = false;
     box.querySelector('#save').onclick = async () => {
+      if (busy) return;
       const a = parseDecimal(box.querySelector('#z1').value), b = parseDecimal(box.querySelector('#z2').value);
       if (a === null || b === null) { const p = box.querySelector('.err'); p.textContent = 'Bitte beide Zahlen eingeben.'; p.hidden = false; return; }
-      await put('manual', { id: crypto.randomUUID(), a, b, date: Date.now() }); // bewusst keine Rechnung
+      busy = true;
+      try { await put('manual', { id: crypto.randomUUID(), a, b, date: Date.now() }); } catch { toast('Speichern fehlgeschlagen'); busy = false; return; } // bewusst keine Rechnung
       if (root.isConnected) manuell();
     };
     box._act = async (_k, id) => {

@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../app/js/logic.js';
+
+test('parseDecimal', () => {
+  assert.equal(L.parseDecimal('1,5'), 1.5);
+  assert.equal(L.parseDecimal('1.5'), 1.5);
+  assert.equal(L.parseDecimal(' 2 '), 2);
+  assert.equal(L.parseDecimal('1.234,5'), 1234.5);
+  assert.equal(L.parseDecimal(''), null);
+  assert.equal(L.parseDecimal('abc'), null);
+  assert.equal(L.parseDecimal('1,2,3'), null);
+});
+
+test('format', () => {
+  assert.equal(L.formatEUR(1234.5), '1.234,50 €');
+  assert.equal(L.formatEUR(0), '0,00 €');
+  assert.equal(L.formatNumber(1.5), '1,5');
+  assert.equal(L.basisLabel('kg'), 'pro 100 g');
+  assert.equal(L.basisLabel('l'), 'pro 100 ml');
+  assert.equal(L.basisLabel('stk'), 'pro Stück');
+  assert.equal(L.unitLabel('stk'), 'Stk');
+  assert.equal(L.unitLabel('g'), 'g');
+});
+
+test('productValue', () => {
+  assert.equal(L.productValue({ qty: 1.5, unit: 'kg', price: 0.09 }), 1.35);
+  assert.equal(L.productValue({ qty: 2, unit: 'l', price: 0.11 }), 2.2);
+  assert.equal(L.productValue({ qty: 250, unit: 'g', price: 0.92 }), 2.3);
+  assert.equal(L.productValue({ qty: 2, unit: 'stk', price: 0.79 }), 1.58);
+});
+
+test('stockValue ignores archived', () => {
+  const p = { qty: 2, unit: 'stk', price: 1 };
+  assert.equal(L.stockValue([p, { ...p, archived: true }, p]), 4);
+});
+
+test('stepQty', () => {
+  assert.equal(L.stepFor('g'), 50);
+  assert.equal(L.stepFor('l'), 0.1);
+  assert.equal(L.stepFor('stk'), 1);
+  assert.equal(L.stepQty(0.05, 'kg', -1), 0);
+  assert.equal(L.stepQty(1.5, 'kg', 1), 1.6);
+  assert.equal(L.stepQty(0, 'stk', -1), 0);
+});
+
+test('calcExpr', () => {
+  assert.equal(L.calcExpr('2+3×4'), 14);
+  assert.equal(L.calcExpr('10−4−3'), 3);
+  assert.equal(L.calcExpr('12,5÷2'), 6.25);
+  assert.equal(L.calcExpr('1÷0'), null);
+  assert.equal(L.calcExpr('5+'), null);
+  assert.equal(L.calcExpr('120−45,5'), 74.5);
+  assert.equal(L.calcExpr(''), null);
+});
+
+test('dates and groupSum', () => {
+  assert.equal(L.dayLabel(new Date(2026, 11, 18)), 'Freitag, 18.12.');
+  assert.equal(L.shortDate(new Date(2026, 11, 8)), '08.12.');
+  assert.equal(L.groupSum([{ amount: 1.1 }, { amount: 2.2 }]), 3.3);
+});

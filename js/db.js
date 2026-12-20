@@ -28,9 +28,14 @@ export function openDB() {
         tx.objectStore("meta").put({ key: "budgetName", value: "Budget" });
       }
     };
-    r.onsuccess = () => res(r.result);
+    r.onsuccess = () => {
+      const d = r.result;
+      d.onversionchange = () => { d.close(); if (typeof location !== "undefined") location.reload(); };
+      res(d);
+    };
     r.onerror = () => rej(r.error);
   });
+  dbp.catch(() => { dbp = null; }); // fehlgeschlagenes Öffnen nicht cachen, Retry möglich
   return dbp;
 }
 

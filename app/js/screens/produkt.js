@@ -1,4 +1,4 @@
-import { h, sheet, toast, confirmDialog } from '../ui.js';
+import { h, sheet, toast, confirmDialog, holdRepeat } from '../ui.js';
 import { all, get, put, del } from '../db.js';
 import { parseDecimal, formatEUR, formatNumber, basisLabel, unitLabel, productValue, stepQty } from '../logic.js';
 import { resizePhoto } from '../photo.js';
@@ -95,15 +95,31 @@ export async function render(el, id) {
     <div style="display:flex;flex-direction:column;gap:6px"><h1 class="title" style="font-size:28px">${p.name}</h1>
       <span class="pill">${cat ? cat.name : 'Ohne Kategorie'}</span>${p.archived ? h`<span class="pill" style="background:#FFE7C7">Archiviert</span>` : ''}</div>
     <div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px">
-      <div><div class="muted" style="font-weight:600">Menge</div><div style="font-size:34px;font-weight:800;letter-spacing:-1px">${formatNumber(p.qty, 3)} <span style="font-size:20px;color:var(--muted)">${unitLabel(p.unit)}</span></div></div>
+      <div style="flex:1;min-width:0"><div class="muted" style="font-weight:600">Menge</div><div data-qtybox><button data-act="qty" aria-label="Menge eintippen" style="border:0;background:none;padding:0;color:inherit;font:inherit;font-size:34px;font-weight:800;letter-spacing:-1px;cursor:text"><span data-qty>${formatNumber(p.qty, 3)}</span> <span style="font-size:20px;color:var(--muted)">${unitLabel(p.unit)}</span></button></div></div>
       <div style="display:flex;gap:8px"><button class="btn-round" aria-label="Weniger" data-step="-1" style="background:var(--bg);color:var(--accent);font-size:22px">−</button><button class="btn-round" aria-label="Mehr" data-step="1" style="font-size:22px">+</button></div></div>
     <div class="list" style="padding:0 18px">${rows.map(([k, v]) => h`<div class="row" style="padding:0;height:48px;justify-content:space-between"><span>${k}</span><span class="muted" style="font-size:16px">${v}</span></div>`)}
       <div class="row" style="padding:0;height:48px;justify-content:space-between"><span>Wert</span><b>${formatEUR(productValue(p))}</b></div></div>
     ${p.description ? h`<div class="card"><div class="muted" style="font-weight:600">Beschreibung</div><p style="margin:4px 0 0;font-size:15px;line-height:1.45;white-space:pre-wrap">${p.description}</p></div>` : ''}
     <div style="display:flex;gap:10px"><button class="btn plain" data-act="archive" style="flex:1;color:var(--archive)">${p.archived ? 'Wiederherstellen' : 'Archivieren'}</button><button class="btn plain" data-act="delete" style="flex:1;color:var(--danger)">Löschen</button></div>`;
+  holdRepeat(root, '[data-step]', (b, lv) => {
+    p.qty = stepQty(p.qty, p.unit, +b.dataset.step, lv);
+    root.querySelector('[data-qty]').textContent = formatNumber(p.qty, 3);
+  }, async () => { await put('products', p); if (root.isConnected) render(el, id); });
   root.onclick = async e => {
-    const st = e.target.closest('[data-step]'), a = e.target.closest('[data-act]')?.dataset.act;
-    if (st) { p.qty = stepQty(p.qty, p.unit, +st.dataset.step); await put('products', p); render(el, id); }
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'qty') {
+      const box = root.querySelector('[data-qtybox]');
+      box.innerHTML = h`<input inputmode="decimal" enterkeyhint="done" aria-label="Menge" value="${numIn(p.qty)}" style="width:100%;font-size:30px;font-weight:800;border:0;border-radius:10px;background:var(--bg);padding:2px 8px">`.toString();
+      const inp = box.querySelector('input'); inp.focus(); inp.select();
+      inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };
+      inp.onblur = async () => {
+        inp.onblur = null;
+        const v = parseDecimal(inp.value);
+        if (v !== null && v >= 0) { p.qty = Math.round(v * 1000) / 1000; await put('products', p); }
+        else toast('Bitte eine Zahl eingeben.');
+        render(el, id);
+      };
+    }
     if (a === 'edit' && await openProductForm(p)) render(el, id);
     if (a === 'archive') { p.archived = !p.archived; await put('products', p); toast(p.archived ? 'Archiviert' : 'Wiederhergestellt'); location.hash = '#vorrat'; }
     if (a === 'delete' && await confirmDialog({ title: `„${p.name}“ löschen?`, text: 'Das kann nicht rückgängig gemacht werden.', okLabel: 'Löschen', danger: true })) {

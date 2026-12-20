@@ -36,12 +36,19 @@ test('stockValue ignores archived', () => {
 });
 
 test('stepQty', () => {
-  assert.equal(L.stepFor('g'), 50);
-  assert.equal(L.stepFor('l'), 0.1);
+  assert.equal(L.stepFor('g'), 0.1);
+  assert.equal(L.stepFor('g', 3), 50);
+  assert.equal(L.stepFor('l'), 0.01);
   assert.equal(L.stepFor('stk'), 1);
-  assert.equal(L.stepQty(0.05, 'kg', -1), 0);
-  assert.equal(L.stepQty(1.5, 'kg', 1), 1.6);
+  assert.equal(L.stepFor('stk', 9), 10);
+  assert.equal(L.stepQty(90, 'g', -1), 89.9);
+  assert.equal(L.stepQty(88.8, 'g', -1, 1), 88);
+  assert.equal(L.stepQty(88, 'g', -1, 1), 87);
+  assert.equal(L.stepQty(88.8, 'g', 1, 2), 90);
+  assert.equal(L.stepQty(0.005, 'kg', -1), 0);
+  assert.equal(L.stepQty(1.5, 'kg', 1), 1.51);
   assert.equal(L.stepQty(0, 'stk', -1), 0);
+  assert.equal(L.stepQty(3, 'stk', 1, 3), 10);
 });
 
 test('calcExpr', () => {

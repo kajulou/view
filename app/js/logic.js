@@ -21,8 +21,16 @@ export function productValue({ qty, unit, price }) {
 }
 export const stockValue = (ps) => round2(ps.filter((p) => !p.archived).reduce((s, p) => s + productValue(p), 0));
 
-export const stepFor = (u) => (u === 'g' || u === 'ml' ? 50 : u === 'kg' || u === 'l' ? 0.1 : 1);
-export const stepQty = (qty, unit, dir) => Math.max(0, Math.round((qty + dir * stepFor(unit)) * 1000) / 1000);
+// Schritt je Einheit; level 0..3 = immer gröbere Schritte beim Gedrückthalten
+const BASE = { g: 0.1, ml: 0.1, kg: 0.01, l: 0.01 };
+const MULT = { stk: [1, 2, 5, 10] };
+export const stepFor = (u, level = 0) => (BASE[u] ?? 1) * (MULT[u] ?? [1, 10, 100, 500])[Math.min(level, 3)];
+/** Nächster Wert auf dem Raster der Schrittgröße (88,8 −1er→ 88), nie unter 0. */
+export function stepQty(qty, unit, dir, level = 0) {
+  const s = stepFor(unit, level), k = qty / s;
+  const n = dir > 0 ? Math.floor(k + 1e-9) + 1 : Math.ceil(k - 1e-9) - 1;
+  return Math.max(0, Math.round(n * s * 1000) / 1000);
+}
 
 export function calcExpr(s) {
   if (!/^\d+(,\d+)?([+−×÷]\d+(,\d+)?)*$/.test(String(s))) return null; // Zahl (Operator Zahl)*, sonst ungültig

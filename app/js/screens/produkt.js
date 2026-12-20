@@ -22,6 +22,7 @@ export async function openProductForm(product, { categoryId = null } = {}) {
       <label>Menge<input name="qty" inputmode="decimal" value="${numIn(p.qty)}"></label>
       <div class="seg" role="group" aria-label="Einheit">${UNITS.map(u => h`<button type="button" data-unit="${u}">${unitLabel(u)}</button>`)}</div>
       <label><span data-plabel></span><input name="price" inputmode="decimal" value="${numIn(p.price)}"></label>
+      <label><span data-mlabel></span><input name="myValue" inputmode="decimal" placeholder="optional" value="${p.myValue ? numIn(p.myValue) : ''}"></label>
       <label>Beschreibung<textarea name="description" rows="3">${p.description}</textarea></label>
     </div>
     <p class="err" role="alert" hidden></p>
@@ -32,6 +33,7 @@ export async function openProductForm(product, { categoryId = null } = {}) {
   const paintUnit = () => {
     f.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('on', b.dataset.unit === unit));
     $('[data-plabel]').textContent = `Preis ${basisLabel(unit)} (€)`;
+    $('[data-mlabel]').textContent = `Mein Wert ${basisLabel(unit)} (€)`;
   };
   const paintPhoto = () => {
     if (prev) URL.revokeObjectURL(prev);
@@ -61,9 +63,10 @@ export async function openProductForm(product, { categoryId = null } = {}) {
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const name = f.name.value.trim(), qty = parseDecimal(f.qty.value), price = parseDecimal(f.price.value);
+      const myValue = f.myValue.value.trim() ? parseDecimal(f.myValue.value) : 0;
       const newName = f.cat.value === '__new' ? f.newcat.value.trim() : null;
       const bad = !name ? 'Bitte einen Namen eingeben.' : qty === null ? 'Menge: bitte eine Zahl eingeben.'
-        : price === null ? 'Preis: bitte eine Zahl eingeben.' : newName === '' ? 'Bitte einen Namen für die neue Kategorie eingeben.' : '';
+        : price === null ? 'Preis: bitte eine Zahl eingeben.' : myValue === null ? 'Mein Wert: bitte eine Zahl eingeben.' : newName === '' ? 'Bitte einen Namen für die neue Kategorie eingeben.' : '';
       err.hidden = !bad; err.textContent = bad;
       if (bad || busy) return;
       busy = true;
@@ -73,7 +76,7 @@ export async function openProductForm(product, { categoryId = null } = {}) {
           categoryId = crypto.randomUUID();
           await put('categories', { id: categoryId, name: newName, order: cats.length ? Math.max(...cats.map(c => c.order)) + 1 : 0 });
         }
-        finish(await put('products', { ...p, id: p.id || crypto.randomUUID(), name, categoryId, qty, unit, price, description: f.description.value.trim(), photo }));
+        finish(await put('products', { ...p, id: p.id || crypto.randomUUID(), name, categoryId, qty, unit, price, myValue, description: f.description.value.trim(), photo }));
       } catch { err.textContent = 'Speichern fehlgeschlagen.'; err.hidden = false; busy = false; }
     });
   });
@@ -88,6 +91,7 @@ export async function render(el, id) {
   const cat = p.categoryId && (await all('categories')).find(c => c.id === p.categoryId);
   if (!root.isConnected) return;
   const rows = [['Einheit', unitLabel(p.unit)], ['Preis', priceLine(p)]];
+  if (p.myValue) rows.push(['Mein Wert', priceLine({ ...p, price: p.myValue })]);
   root.innerHTML = h`
     <div class="hero">${p.photo ? h`<img src="${photoUrl(p.photo)}" alt="">` : h`<span>Kein Foto</span>`}
       <a class="hero-btn" href="#vorrat" aria-label="Zurück" style="left:16px;width:44px;justify-content:center"><svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M8.5 1.5L1.5 9l7 7.5" fill="none" stroke="#1C1C1E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>

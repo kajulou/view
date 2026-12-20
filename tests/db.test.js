@@ -75,3 +75,34 @@ test("failed open is not cached; retry works", async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(await db.openDB());
 });
+
+test("addUsage subtracts from stock, removeUsage puts it back", async () => {
+  await db.put("products", { id: "p1", name: "Mehl", qty: 300, unit: "g", price: 0.2 });
+  const e = { id: "u1", productId: "p1", name: "Mehl", unit: "g", qty: 88.8, value: 0.18, myValue: 0.1, at: 1 };
+  await db.addUsage(e);
+  assert.equal((await db.get("products", "p1")).qty, 211.2);
+  assert.equal((await db.all("usage")).length, 1);
+  await db.addUsage({ ...e, id: "u2", qty: 500 });
+  assert.equal((await db.get("products", "p1")).qty, 0);
+  await db.removeUsage(e);
+  assert.equal((await db.get("products", "p1")).qty, 88.8);
+  assert.deepEqual((await db.all("usage")).map((u) => u.id), ["u2"]);
+  await db.del("products", "p1");
+  await db.removeUsage({ ...e, id: "u2" });
+  assert.equal((await db.all("usage")).length, 0);
+});
+
+test("upgrade from v1 keeps existing data and adds usage", async () => {
+  await new Promise((res, rej) => {
+    const r = indexedDB.open("kueche", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      for (const s of ["categories", "products", "notes", "groups", "groupItems", "budget", "manual", "meta"]) d.createObjectStore(s, { keyPath: s === "meta" ? "key" : "id" });
+      r.transaction.objectStore("products").put({ id: "old", name: "Reis", qty: 500, unit: "g", price: 0.3 });
+    };
+    r.onsuccess = () => { r.result.close(); res(); };
+    r.onerror = () => rej(r.error);
+  });
+  assert.equal((await db.get("products", "old")).name, "Reis");
+  assert.deepEqual(await db.all("usage"), []);
+});

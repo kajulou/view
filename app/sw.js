@@ -1,5 +1,5 @@
 // Service Worker: fasst IndexedDB nie an. VERSION muss zu js/version.js passen (tests/sw.test.js).
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const CACHE = `kueche-${VERSION}`;
 const FILES = [
   "./",
@@ -24,6 +24,7 @@ const FILES = [
   "js/screens/rechner.js",
   "js/screens/shared.js",
   "js/screens/start.js",
+  "js/screens/verlauf.js",
   "js/screens/vorrat.js",
   "js/ui.js",
   "js/version.js",

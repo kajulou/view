@@ -106,3 +106,44 @@ test('groupNotesByMonth', () => {
   assert.deepEqual(g.map((x) => x.label), ['Dezember', 'November', 'Dezember 2025']);
   assert.deepEqual(g[0].notes.map((n) => n.id), ['c', 'b']);
 });
+
+test('valueFor', () => {
+  assert.equal(L.valueFor('g', 250, 0.2), 0.5);
+  assert.equal(L.valueFor('stk', 6, 0.23), 1.38);
+  assert.equal(L.valueFor('kg', 0.5, 0.3), 1.5);
+  assert.equal(L.valueFor('g', 100, undefined), 0);
+});
+
+test('amountLadder', () => {
+  const l = L.amountLadder(250);
+  assert.deepEqual(l.slice(0, 12), [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 2]);
+  assert.ok(l.includes(5) && l.includes(50) && l.includes(150));
+  assert.equal(l.at(-1), 250);
+  assert.equal(L.amountLadder(88.8).at(-1), 88.8);
+  assert.equal(L.amountLadder(88.8).at(-2), 80);
+  assert.deepEqual(L.amountLadder(0), [0]);
+  assert.deepEqual(L.amountLadder(0.25), [0, 0.1, 0.2, 0.25]);
+  assert.equal(L.amountLadder(3000).at(-1), 3000);
+});
+
+test('periodStart', () => {
+  const now = new Date(2026, 11, 20, 15, 30).getTime();
+  assert.equal(L.periodStart('heute', now), new Date(2026, 11, 20).getTime());
+  assert.equal(L.periodStart('7', now), now - 7 * 86400000);
+  assert.equal(L.periodStart('30', now), now - 30 * 86400000);
+});
+
+test('usageSummary', () => {
+  const e = [
+    { id: 'a', productId: 'p1', name: 'Mehl', unit: 'g', qty: 200, value: 0.4, myValue: 0.3, at: 300 },
+    { id: 'b', productId: 'p1', name: 'Mehl', unit: 'g', qty: 150, value: 0.3, myValue: 0.25, at: 200 },
+    { id: 'c', productId: 'p2', name: 'Eier', unit: 'stk', qty: 6, value: 1.38, myValue: 1.2, at: 250 },
+    { id: 'd', productId: 'p2', name: 'Eier', unit: 'stk', qty: 2, value: 0.46, myValue: 0.4, at: 50 },
+  ];
+  const s = L.usageSummary(e, 100);
+  assert.deepEqual(s.entries.map((x) => x.id), ['a', 'c', 'b']);
+  assert.deepEqual(s.rows.map((r) => [r.name, r.qty, r.value, r.myValue]), [['Eier', 6, 1.38, 1.2], ['Mehl', 350, 0.7, 0.55]]);
+  assert.equal(s.value, 2.08);
+  assert.equal(s.myValue, 1.75);
+  assert.equal(L.usageSummary([], 0).value, 0);
+});

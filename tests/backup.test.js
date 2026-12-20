@@ -46,3 +46,12 @@ test("validateBackup: product photo must be null or data:image", () => {
   const d = valid(); d.stores.products.push({ id: "a", photo: 5 });
   assert.ok(validateBackup(d));
 });
+
+test("validateBackup: old backup without usage is fine, new one includes it", () => {
+  assert.equal(validateBackup(valid()), null);
+  const o = buildExport({ usage: [{ id: "u1" }] }, 1);
+  assert.deepEqual(o.stores.usage, [{ id: "u1" }]);
+  assert.equal(validateBackup(o), null);
+  const b = valid(); b.stores.usage = [{ qty: 1 }];
+  assert.ok(validateBackup(b));
+});

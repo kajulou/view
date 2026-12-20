@@ -55,3 +55,22 @@ export function lastPurchase(groups, items) {
 
 export const needsBackup = (lastBackup, productCount, now = Date.now()) =>
   productCount > 0 && (!lastBackup || now - new Date(lastBackup).getTime() > 14 * 864e5);
+
+// Notizen: Zeitstempel -> "Heute" / "Gestern" / "TT.MM."
+const dayStart = (t) => new Date(t).setHours(0, 0, 0, 0);
+export function noteDateLabel(ts, now = Date.now()) {
+  const diff = Math.round((dayStart(now) - dayStart(ts)) / 864e5);
+  return diff === 0 ? 'Heute' : diff === 1 ? 'Gestern' : shortDate(new Date(ts));
+}
+
+// Nicht angeheftete, nicht archivierte Notizen nach Monat, neueste zuerst. Aktuelles Jahr ohne Jahreszahl.
+export function groupNotesByMonth(notes, now = Date.now()) {
+  const groups = [];
+  for (const n of notes.filter((n) => !n.pinned && !n.archived).sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const d = new Date(n.updatedAt);
+    const label = d.toLocaleDateString('de-DE', { month: 'long' }) + (d.getFullYear() === new Date(now).getFullYear() ? '' : ' ' + d.getFullYear());
+    const g = groups[groups.length - 1];
+    if (g && g.label === label) g.notes.push(n); else groups.push({ label, notes: [n] });
+  }
+  return groups;
+}

@@ -79,3 +79,21 @@ test('needsBackup', () => {
   assert.equal(L.needsBackup(new Date(now - 15 * day).toISOString(), 1, now), true);
   assert.equal(L.needsBackup(now - 13 * day, 1, now), false);
 });
+
+test('noteDateLabel', () => {
+  const now = new Date(2026, 11, 20, 15).getTime();
+  assert.equal(L.noteDateLabel(new Date(2026, 11, 20, 1).getTime(), now), 'Heute');
+  assert.equal(L.noteDateLabel(new Date(2026, 11, 19, 23).getTime(), now), 'Gestern');
+  assert.equal(L.noteDateLabel(new Date(2026, 11, 14).getTime(), now), '14.12.');
+});
+
+test('groupNotesByMonth', () => {
+  const now = new Date(2026, 11, 20).getTime(), t = (y, m, d) => new Date(y, m, d).getTime();
+  const notes = [
+    { id: 'a', updatedAt: t(2026, 10, 3) }, { id: 'b', updatedAt: t(2026, 11, 2) }, { id: 'c', updatedAt: t(2026, 11, 14) },
+    { id: 'd', updatedAt: t(2025, 11, 14) }, { id: 'p', updatedAt: t(2026, 11, 15), pinned: true }, { id: 'x', updatedAt: t(2026, 11, 16), archived: true },
+  ];
+  const g = L.groupNotesByMonth(notes, now);
+  assert.deepEqual(g.map((x) => x.label), ['Dezember', 'November', 'Dezember 2025']);
+  assert.deepEqual(g[0].notes.map((n) => n.id), ['c', 'b']);
+});

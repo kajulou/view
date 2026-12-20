@@ -52,6 +52,8 @@ test('calcExpr', () => {
   assert.equal(L.calcExpr('5+'), null);
   assert.equal(L.calcExpr('120−45,5'), 74.5);
   assert.equal(L.calcExpr(''), null);
+  for (const bad of ['10-4', '2 3', '1,,2', '1,5,2', '×3', '2++3', ',5', '5,']) assert.equal(L.calcExpr(bad), null, bad);
+  assert.equal(L.formatEUR(L.calcExpr('1−1,5+0,5')), '0,00 €');
 });
 
 test('dates and groupSum', () => {

@@ -42,7 +42,7 @@ export function calcPad(el, { size = 'small' } = {}) {
   const press = (k) => {
     if (k === 'C') { expr = ''; res = null; }
     else if (k === '⌫') { expr = res === null ? expr.slice(0, -1) : ''; res = null; }
-    else if (k === '=') { if (expr && res === null) { const r = calcExpr(expr); res = r === null ? 'err' : r; } }
+    else if (k === '=') { if (expr && res === null) { expr = expr.replace(/,$/, ''); const r = calcExpr(expr); res = r === null ? 'err' : r; } }
     else {
       const op = OP.test(k);
       if (res !== null) { // nach "=": Operator setzt Ergebnis fort, Ziffer beginnt neu

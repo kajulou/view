@@ -57,6 +57,7 @@ export async function openProductForm(product, { categoryId = null } = {}) {
       try { photo = await resizePhoto(fl); paintPhoto(); }
       catch { toast('Das Foto konnte nicht gelesen werden.'); }
     });
+    let busy = false;
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const name = f.name.value.trim(), qty = parseDecimal(f.qty.value), price = parseDecimal(f.price.value);
@@ -64,23 +65,28 @@ export async function openProductForm(product, { categoryId = null } = {}) {
       const bad = !name ? 'Bitte einen Namen eingeben.' : qty === null ? 'Menge: bitte eine Zahl eingeben.'
         : price === null ? 'Preis: bitte eine Zahl eingeben.' : newName === '' ? 'Bitte einen Namen für die neue Kategorie eingeben.' : '';
       err.hidden = !bad; err.textContent = bad;
-      if (bad) return;
-      let categoryId = f.cat.value || null;
-      if (newName) {
-        categoryId = crypto.randomUUID();
-        await put('categories', { id: categoryId, name: newName, order: cats.length ? Math.max(...cats.map(c => c.order)) + 1 : 0 });
-      }
-      finish(await put('products', { ...p, id: p.id || crypto.randomUUID(), name, categoryId, qty, unit, price, description: f.description.value.trim(), photo }));
+      if (bad || busy) return;
+      busy = true;
+      try {
+        let categoryId = f.cat.value || null;
+        if (newName) {
+          categoryId = crypto.randomUUID();
+          await put('categories', { id: categoryId, name: newName, order: cats.length ? Math.max(...cats.map(c => c.order)) + 1 : 0 });
+        }
+        finish(await put('products', { ...p, id: p.id || crypto.randomUUID(), name, categoryId, qty, unit, price, description: f.description.value.trim(), photo }));
+      } catch { err.textContent = 'Speichern fehlgeschlagen.'; err.hidden = false; busy = false; }
     });
   });
 }
 
 export async function render(el, id) {
   revokePhotos();
-  const p = await get('products', id);
-  if (!p) { location.replace('#vorrat'); return; }
   const root = mount(el);
+  const p = await get('products', id);
+  if (!root.isConnected) return;
+  if (!p) { location.replace('#vorrat'); return; }
   const cat = p.categoryId && (await all('categories')).find(c => c.id === p.categoryId);
+  if (!root.isConnected) return;
   const rows = [['Einheit', unitLabel(p.unit)], ['Preis', priceLine(p)]];
   root.innerHTML = h`
     <div class="hero">${p.photo ? h`<img src="${photoUrl(p.photo)}" alt="">` : h`<span>Kein Foto</span>`}

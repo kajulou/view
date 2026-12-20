@@ -12,7 +12,7 @@ export async function render(el, param) {
   let q = '', filter = param || null, cats = [], prods = [];
   const load = async () => {
     cats = (await all('categories')).sort((a, b) => a.order - b.order);
-    prods = (await all('products')).filter(p => !p.archived);
+    prods = (await all('products')).filter(p => !p.archived).map(p => cats.some(c => c.id === p.categoryId) ? p : { ...p, categoryId: null }); // Waise = Ohne Kategorie
     if (filter && !cats.some(c => c.id === filter)) filter = null;
   };
 
@@ -56,8 +56,9 @@ export async function render(el, param) {
     s.el.addEventListener('change', async e => {
       const c = cats.find(c => c.id === e.target.dataset.id), n = e.target.value.trim();
       if (!c) return;
-      if (n) await put('categories', { ...c, name: n }); else toast('Der Name darf nicht leer sein.');
-      refresh();
+      // Sheet nicht neu zeichnen: sonst schließt iOS beim blur→change die Tastatur
+      if (n) { await put('categories', { ...c, name: n }); c.name = n; paint(); }
+      else { toast('Der Name darf nicht leer sein.'); e.target.value = c.name; }
     });
     s.el.addEventListener('submit', async e => {
       e.preventDefault();
@@ -96,7 +97,7 @@ export async function render(el, param) {
     const chip = e.target.closest('[data-chip]'), st = e.target.closest('[data-step]'), a = e.target.closest('[data-act]')?.dataset.act;
     if (chip) { filter = chip.dataset.chip || null; paint(); }
     if (st) {
-      const p = prods.find(p => p.id === st.dataset.id);
+      const p = prods.find(p => p.id === st.dataset.id); if (!p) return;
       p.qty = stepQty(p.qty, p.unit, +st.dataset.step); await put('products', p); paint();
     }
     if (a === 'add') add();

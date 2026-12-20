@@ -20,7 +20,7 @@ export async function render(el) {
       <button type="button" class="btn plain" id="imp">Sicherung laden</button>
       <input type="file" id="file" accept="application/json,.json" hidden></div></section>
     <section><h2 style="${SEC}">Geld</h2><div class="list"><div class="row"><span style="flex:1">Name der Spalte: ${name || 'Budget'}</span><button type="button" class="btn plain" id="ren">Umbenennen</button></div></div></section>
-    <section><h2 style="${SEC}">Speicher</h2><div class="card">${persisted ? 'Dauerhaft gespeichert' : 'Vom System löschbar – App zum Home-Bildschirm hinzufügen'}</div></section>
+    <section><h2 style="${SEC}">Speicher</h2><div class="card">${persisted ? 'Dauerhaft gespeichert' : navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'Vom System löschbar – bitte regelmäßig eine Sicherung erstellen' : 'Vom System löschbar – App zum Home-Bildschirm hinzufügen'}</div></section>
     <section><h2 style="${SEC}">Version</h2><div class="card">${APP_VERSION}</div></section>`.toString();
 
   const $ = (s) => root.querySelector(s);
@@ -32,6 +32,7 @@ export async function render(el) {
   };
   let file = null; // fertige Sicherung, wartet auf den zweiten Tap
   const exp = $('#exp');
+  let sharing = false;
   exp.onclick = async () => {
     if (busy) return;
     if (!file) {
@@ -41,7 +42,10 @@ export async function render(el) {
       if (file) { exp.textContent = `Sicherung teilen (${Math.max(0.1, file.size / 1048576).toFixed(1)} MB)`; }
       return;
     }
-    const r = await shareBackup(file); // direkt im Tap, kein await davor
+    if (sharing) return;
+    sharing = true;
+    let r;
+    try { r = await shareBackup(file); } finally { sharing = false; } // shareBackup direkt im Tap, kein await davor
     if (r === 'shared' || r === 'downloaded') { toast('Sicherung erstellt'); render(el); }
     else if (r === 'failed') toast('Teilen nicht möglich – bitte nochmal tippen');
     else if (r === 'unsupported') toast('Teilen wird nicht unterstützt');

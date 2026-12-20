@@ -20,6 +20,7 @@ export function render(el, param) {
 
 async function list(el) {
   const root = mount(el);
+  await new Promise(r => setTimeout(r)); // Makrotask: die hashchange-Handler des Editors (leave) laufen zuerst, unabhängig von der Listener-Reihenfolge
   await pending;
   let notes = await all('notes'), q = '';
   if (!root.isConnected) return; // veralteter Render
@@ -62,6 +63,7 @@ async function list(el) {
 
 async function editor(el, param) {
   const root = mount(el);
+  await new Promise(r => setTimeout(r)); // Makrotask: die hashchange-Handler des Editors (leave) laufen zuerst, unabhängig von der Listener-Reihenfolge
   await pending;
   const existing = param === 'neu' ? null : await get('notes', param);
   if (!root.isConnected) return;
@@ -79,12 +81,17 @@ async function editor(el, param) {
   if (!existing) ta.focus();
 
   // Speichert nicht-leeren Text; leer: nur beim Verlassen löschen (final).
-  const save = async (final = false) => {
+  let chain = Promise.resolve(); // Speichervorgänge nacheinander, damit ein laufendes put nie am Löschen vorbeikommt
+  const save = (final = false) => {
     clearTimeout(timer);
-    if (gone) return;
-    const text = ta.value;
-    if (text.trim()) note = await put('notes', { ...note, id, text, pinned: !!note?.pinned, archived: false });
-    else if (final && note) { await del('notes', id); note = null; }
+    return chain = chain.then(async () => {
+      if (gone && !final) return;
+      const text = ta.value;
+      if (text.trim()) {
+        note = await put('notes', { ...note, id, text, pinned: !!note?.pinned, archived: false });
+        if (param === 'neu' && !gone) history.replaceState(null, '', '#notiz-' + id); // löst kein hashchange aus
+      } else if (final && note) { await del('notes', id); note = null; }
+    });
   };
   const leave = () => { if (gone) return; pending = save(true); };
   const onHide = () => { if (document.visibilityState === 'hidden') save(); };
@@ -104,7 +111,7 @@ async function editor(el, param) {
       s.close();
       if (m === 'delete') {
         if (!await confirmDialog({ title: 'Notiz löschen?', text: 'Das lässt sich nicht rückgängig machen.', okLabel: 'Löschen', danger: true })) return;
-        clearTimeout(timer); cleanup(); if (note) await del('notes', id); location.hash = '#notizen'; return;
+        clearTimeout(timer); cleanup(); await chain; if (note) await del('notes', id); location.hash = '#notizen'; return;
       }
       await save();
       if (!note) { toast('Schreibe zuerst etwas.'); return; }

@@ -2,6 +2,7 @@ import * as start from './screens/start.js';
 import * as vorrat from './screens/vorrat.js';
 import * as produkt from './screens/produkt.js';
 import * as notizen from './screens/notizen.js';
+import * as verlauf from './screens/verlauf.js';
 import * as geld from './screens/geld.js';
 import * as einkauf from './screens/einkauf.js';
 import * as archiv from './screens/archiv.js';
@@ -13,13 +14,14 @@ import { showInstallHint } from './installhint.js';
 // tab: Tab-Leiste anzeigen und diesen Tab markieren; ohne tab = Detailseite ohne Leiste.
 const ROUTES = {
   start: { mod: start, tab: 'start' }, vorrat: { mod: vorrat, tab: 'vorrat' },
-  notizen: { mod: notizen, tab: 'notizen' }, geld: { mod: geld, tab: 'geld' },
+  verlauf: { mod: verlauf, tab: 'verlauf' }, notizen: { mod: notizen, tab: 'notizen' }, geld: { mod: geld, tab: 'geld' },
   produkt: { mod: produkt }, notiz: { mod: notizen }, einkauf: { mod: einkauf },
   archiv: { mod: archiv }, rechner: { mod: rechner }, einstellungen: { mod: einstellungen },
 };
 const TABS = [
   ['start', 'Übersicht', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
   ['vorrat', 'Vorrat', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],
+  ['verlauf', 'Verlauf', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
   ['notizen', 'Notizen', 'M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4'],
   ['geld', 'Geld', 'M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9'],
 ];

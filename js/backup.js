@@ -1,7 +1,8 @@
 // Sicherung: Export/Import als JSON. Kein DOM-Zugriff auf Modulebene (in Node importierbar).
 import { all, openDB, getMeta, setMeta } from "./db.js";
 
-const STORES = ["categories", "products", "notes", "groups", "groupItems", "budget", "manual", "meta"];
+const STORES = ["categories", "products", "notes", "groups", "groupItems", "budget", "manual", "meta", "usage"];
+const OPTIONAL = ["usage"]; // fehlt in Sicherungen von Version 1.0/1.1
 const LOCAL_META = ["installHintSeen", "lastBackup"]; // gerätespezifisch, nicht Teil der Sicherung
 
 export function validateBackup(o) {
@@ -11,6 +12,7 @@ export function validateBackup(o) {
   if (o.version > 1) return "Sicherung ist neuer als die App";
   if (!isObj(o.stores)) return "Datei ist keine gültige Sicherung";
   for (const s of STORES) {
+    if (OPTIONAL.includes(s) && o.stores[s] === undefined) continue;
     if (!Array.isArray(o.stores[s])) return `Sicherung unvollständig (${s})`;
     const k = s === "meta" ? "key" : "id";
     if (!o.stores[s].every((r) => isObj(r) && typeof r[k] === "string")) return `Sicherung enthält ungültige Einträge (${s})`;
@@ -50,7 +52,7 @@ export async function importData(file) {
   data.meta = [...data.meta.filter((m) => !LOCAL_META.includes(m.key)), ...keep];
   const tx = (await openDB()).transaction(STORES, "readwrite");
   const finished = new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error || new Error("Abbruch")); });
-  try { for (const s of STORES) { const st = tx.objectStore(s); st.clear(); data[s].forEach((r) => st.put(r)); } }
+  try { for (const s of STORES) { const st = tx.objectStore(s); st.clear(); (data[s] || []).forEach((r) => st.put(r)); } }
   catch (e) { tx.abort(); finished.catch(() => {}); throw e; }
   await finished;
 }

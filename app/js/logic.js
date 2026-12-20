@@ -44,3 +44,14 @@ export const shortDate = (d) => de(d, { day: '2-digit', month: '2-digit' });
 export const dayLabel = (d) => `${d.toLocaleDateString('de-DE', { weekday: 'long' })}, ${shortDate(d)}`;
 
 export const groupSum = (items) => round2(items.reduce((s, i) => s + i.amount, 0));
+
+export const longDate = (d) => d.toLocaleDateString('de-DE', { weekday: 'long' }) + ', ' + de(d, { day: 'numeric', month: 'long' });
+
+// Summe der neuesten nicht archivierten Gruppe; null wenn es keine gibt.
+export function lastPurchase(groups, items) {
+  const g = groups.filter((x) => !x.archived).sort((a, b) => b.createdAt - a.createdAt)[0];
+  return g ? groupSum(items.filter((i) => i.groupId === g.id)) : null;
+}
+
+export const needsBackup = (lastBackup, productCount, now = Date.now()) =>
+  productCount > 0 && (!lastBackup || now - new Date(lastBackup).getTime() > 14 * 864e5);

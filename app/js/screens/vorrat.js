@@ -1,14 +1,15 @@
 import { h, swipeRow, initSwipe, confirmDialog, sheet, toast } from '../ui.js';
 import { all, put, del, deleteCategory } from '../db.js';
 import { formatEUR, stockValue, stepQty } from '../logic.js';
-import { openProductForm, qtyText, priceLine, photoUrl, revokePhotos, mount } from './produkt.js';
+import { openProductForm } from './produkt.js';
+import { qtyText, priceLine, photoUrl, revokePhotos, mount } from './shared.js';
 
 const ARCH = 'M3 4h18v4H3zM5 8v12h14V8M10 12h4';
 const PLUS = h`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
-export async function render(el) {
+export async function render(el, param) {
   const root = mount(el);
-  let q = '', filter = null, cats = [], prods = [];
+  let q = '', filter = param || null, cats = [], prods = [];
   const load = async () => {
     cats = (await all('categories')).sort((a, b) => a.order - b.order);
     prods = (await all('products')).filter(p => !p.archived);
@@ -24,6 +25,7 @@ export async function render(el) {
     { id: p.id, kind: 'product' });
 
   const paint = () => {
+    if (!root.isConnected) return; // veralteter Render darf den aktuellen Screen nicht anfassen
     revokePhotos();
     const needle = q.trim().toLowerCase();
     const shown = prods.filter(p => (!filter || p.categoryId === filter) &&

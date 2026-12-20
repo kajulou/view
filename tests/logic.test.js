@@ -59,3 +59,23 @@ test('dates and groupSum', () => {
   assert.equal(L.shortDate(new Date(2026, 11, 8)), '08.12.');
   assert.equal(L.groupSum([{ amount: 1.1 }, { amount: 2.2 }]), 3.3);
 });
+
+test('longDate', () => {
+  assert.equal(L.longDate(new Date(2026, 11, 20)), 'Sonntag, 20. Dezember');
+});
+
+test('lastPurchase', () => {
+  const g = [{ id: 'a', createdAt: 1 }, { id: 'b', createdAt: 3, archived: true }, { id: 'c', createdAt: 2 }];
+  const it = [{ groupId: 'a', amount: 5 }, { groupId: 'b', amount: 99 }, { groupId: 'c', amount: 1.5 }, { groupId: 'c', amount: 2 }];
+  assert.equal(L.lastPurchase(g, it), 3.5);
+  assert.equal(L.lastPurchase([{ id: 'b', createdAt: 3, archived: true }], it), null);
+  assert.equal(L.lastPurchase([], []), null);
+});
+
+test('needsBackup', () => {
+  const now = Date.UTC(2026, 11, 20), day = 864e5;
+  assert.equal(L.needsBackup(undefined, 1, now), true);
+  assert.equal(L.needsBackup(undefined, 0, now), false);
+  assert.equal(L.needsBackup(new Date(now - 15 * day).toISOString(), 1, now), true);
+  assert.equal(L.needsBackup(now - 13 * day, 1, now), false);
+});

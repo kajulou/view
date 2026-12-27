@@ -27,14 +27,23 @@ export function buildExport(stores, now) {
   return { app: "kueche", version: 1, exportedAt: now, stores: out };
 }
 
-const toDataUrl = (blob) => new Promise((res, rej) => {
-  const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob);
-});
+async function toDataUrl(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return `data:${blob.type || "image/jpeg"};base64,${btoa(s)}`;
+}
 
 export async function exportData() {
   const stores = {};
   for (const s of STORES) stores[s] = await all(s);
-  stores.products = await Promise.all(stores.products.map(async (p) => ({ ...p, photo: p.photo ? await toDataUrl(p.photo) : null })));
+  let lost = 0; // ein unlesbares Foto darf nicht die ganze Sicherung verhindern
+  stores.products = await Promise.all(stores.products.map(async (p) => {
+    let photo = null;
+    if (p.photo) { try { photo = await toDataUrl(p.photo); } catch { lost++; } }
+    return { ...p, photo };
+  }));
+  exportData.lost = lost;
   return new Blob([JSON.stringify(buildExport(stores, Date.now()))], { type: "application/json" });
 }
 
@@ -62,7 +71,9 @@ export async function prepareBackup() {
   const blob = await exportData();
   const d = new Date(), p = (n) => String(n).padStart(2, "0");
   const name = `kueche-sicherung-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
-  return new File([blob], name, { type: "application/json" });
+  const file = new File([blob], name, { type: "application/json" });
+  file.lostPhotos = exportData.lost;
+  return file;
 }
 
 /** Schritt 2, im Klick-Handler OHNE vorheriges await aufrufen. Ergebnis: shared | aborted | failed | downloaded | unsupported */

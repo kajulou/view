@@ -115,13 +115,15 @@ export async function render(el, id) {
       const box = root.querySelector('[data-qtybox]');
       box.innerHTML = h`<input inputmode="decimal" enterkeyhint="done" aria-label="Menge" value="${numIn(p.qty)}" style="width:100%;font-size:30px;font-weight:800;border:0;border-radius:10px;background:var(--bg);padding:2px 8px">`.toString();
       const inp = box.querySelector('input'); inp.focus(); inp.select();
+      const orig = p.qty;
+      const save = q => { p.qty = q; return put('products', p).catch(() => toast('Speichern fehlgeschlagen.')); };
       inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };
+      // iOS feuert beim Tippen auf die Tab-Leiste kein blur – deshalb schon bei jeder Eingabe speichern.
+      inp.oninput = () => { const v = parseDecimal(inp.value); if (v !== null) save(Math.round(v * 1000) / 1000); };
       inp.onblur = async () => {
         inp.onblur = null;
-        const v = parseDecimal(inp.value);
-        if (v !== null && v >= 0) { p.qty = Math.round(v * 1000) / 1000; await put('products', p); }
-        else toast('Bitte eine Zahl eingeben.');
-        render(el, id);
+        if (parseDecimal(inp.value) === null) { await save(orig); toast('Bitte eine Zahl eingeben.'); }
+        if (root.isConnected) render(el, id); // nach Tab-Wechsel nicht den neuen Screen überschreiben
       };
     }
     if (a === 'edit' && await openProductForm(p)) render(el, id);

@@ -37,7 +37,10 @@ export async function render(el) {
     if (busy) return;
     if (!file) {
       await guard(async () => {
-        try { file = await prepareBackup(); } catch { toast('Sicherung fehlgeschlagen'); }
+        try {
+          file = await prepareBackup();
+          if (file.lostPhotos) toast(`Achtung: ${file.lostPhotos} Foto(s) konnten nicht mitgesichert werden`);
+        } catch (e) { toast(`Sicherung fehlgeschlagen: ${e?.message || e}`); }
       })();
       if (file) { exp.textContent = `Sicherung teilen (${Math.max(0.1, file.size / 1048576).toFixed(1)} MB)`; }
       return;
